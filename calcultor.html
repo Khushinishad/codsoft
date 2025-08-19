@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Calculator</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the calculator */
+        body {
+            font-family: "Inter", sans-serif;
+            background-color: #f0f2f5; /* Light gray background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .calculator-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* 4 columns for buttons */
+            gap: 0.75rem; /* Spacing between buttons */
+        }
+        .calculator-button {
+            background-color: #ffffff; /* White background for buttons */
+            color: #334155; /* Dark text color */
+            padding: 1rem;
+            border-radius: 0.75rem; /* Rounded corners */
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* Subtle shadow */
+        }
+        .calculator-button:hover {
+            background-color: #f1f5f9; /* Lighter hover effect */
+            transform: translateY(-1px); /* Slight lift on hover */
+        }
+        .calculator-button:active {
+            background-color: #e2e8f0; /* Even lighter on click */
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+        }
+        .operator-button {
+            background-color: #3b82f6; /* Blue for operators */
+            color: #ffffff; /* White text */
+        }
+        .operator-button:hover {
+            background-color: #2563eb; /* Darker blue on hover */
+        }
+        .operator-button:active {
+            background-color: #1d4ed8;
+        }
+        .equal-button {
+            background-color: #10b981; /* Green for equals */
+            color: #ffffff;
+            grid-column: span 2; /* Span two columns */
+        }
+        .equal-button:hover {
+            background-color: #059669;
+        }
+        .equal-button:active {
+            background-color: #047857;
+        }
+        .clear-button {
+            background-color: #ef4444; /* Red for clear */
+            color: #ffffff;
+            grid-column: span 2; /* Span two columns */
+        }
+        .clear-button:hover {
+            background-color: #dc2626;
+        }
+        .clear-button:active {
+            background-color: #b91c1c;
+        }
+        .display {
+            grid-column: span 4; /* Display spans all columns */
+            background-color: #1e293b; /* Dark background for display */
+            color: #e2e8f0; /* Light text color */
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            font-size: 2.5rem;
+            text-align: right;
+            margin-bottom: 1rem;
+            overflow: hidden; /* Hide overflow text */
+            white-space: nowrap; /* Prevent wrapping */
+            text-overflow: ellipsis; /* Add ellipsis if content overflows */
+            min-height: 4rem; /* Ensure minimum height */
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: flex-end;
+            word-break: break-all; /* Break long words */
+        }
+        .previous-operand {
+            font-size: 1.25rem;
+            color: #94a3b8; /* Lighter color for previous operand */
+            margin-bottom: 0.5rem;
+            min-height: 1.5rem; /* Ensure space for previous operand */
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator bg-slate-200 p-6 rounded-2xl shadow-xl max-w-sm w-full">
+        <div class="display">
+            <div data-previous-operand class="previous-operand"></div>
+            <div data-current-operand class="current-operand">0</div>
+        </div>
+        <div class="calculator-grid">
+            <button data-clear class="clear-button calculator-button">AC</button>
+            <button data-delete class="operator-button calculator-button">DEL</button>
+            <button data-operation="/" class="operator-button calculator-button">/</button>
+            <button data-number="7" class="calculator-button">7</button>
+            <button data-number="8" class="calculator-button">8</button>
+            <button data-number="9" class="calculator-button">9</button>
+            <button data-operation="*" class="operator-button calculator-button">*</button>
+            <button data-number="4" class="calculator-button">4</button>
+            <button data-number="5" class="calculator-button">5</button>
+            <button data-number="6" class="calculator-button">6</button>
+            <button data-operation="-" class="operator-button calculator-button">-</button>
+            <button data-number="1" class="calculator-button">1</button>
+            <button data-number="2" class="calculator-button">2</button>
+            <button data-number="3" class="calculator-button">3</button>
+            <button data-operation="+" class="operator-button calculator-button">+</button>
+            <button data-number="0" class="calculator-button">0</button>
+            <button data-number="." class="calculator-button">.</button>
+            <button data-equals class="equal-button calculator-button">=</button>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript logic for the calculator
+        class Calculator {
+            constructor(previousOperandTextElement, currentOperandTextElement) {
+                this.previousOperandTextElement = previousOperandTextElement;
+                this.currentOperandTextElement = currentOperandTextElement;
+                this.clear(); // Initialize the calculator display
+            }
+
+            // Clear all values
+            clear() {
+                this.currentOperand = '';
+                this.previousOperand = '';
+                this.operation = undefined;
+                this.updateDisplay(); // Update display after clearing
+            }
+
+            // Delete the last character
+            delete() {
+                this.currentOperand = this.currentOperand.toString().slice(0, -1);
+                this.updateDisplay(); // Update display after deleting
+            }
+
+            // Append a number to the current operand
+            appendNumber(number) {
+                // Prevent multiple decimal points
+                if (number === '.' && this.currentOperand.includes('.')) return;
+                this.currentOperand = this.currentOperand.toString() + number.toString();
+                this.updateDisplay(); // Update display after appending number
+            }
+
+            // Choose an operation
+            chooseOperation(operation) {
+                if (this.currentOperand === '') return;
+                // If there's already a previous operation, compute it first
+                if (this.previousOperand !== '') {
+                    this.compute();
+                }
+                this.operation = operation;
+                this.previousOperand = this.currentOperand;
+                this.currentOperand = '';
+                this.updateDisplay(); // Update display after choosing operation
+            }
+
+            // Perform the calculation
+            compute() {
+                let computation;
+                const prev = parseFloat(this.previousOperand);
+                const current = parseFloat(this.currentOperand);
+                // Check if numbers are valid
+                if (isNaN(prev) || isNaN(current)) return;
+
+                switch (this.operation) {
+                    case '+':
+                        computation = prev + current;
+                        break;
+                    case '-':
+                        computation = prev - current;
+                        break;
+                    case '*':
+                        computation = prev * current;
+                        break;
+                    case '/':
+                        if (current === 0) {
+                            // Handle division by zero
+                            computation = 'Error';
+                        } else {
+                            computation = prev / current;
+                        }
+                        break;
+                    default:
+                        return;
+                }
+                this.currentOperand = computation;
+                this.operation = undefined;
+                this.previousOperand = '';
+                this.updateDisplay(); // Update display after computation
+            }
+
+            // Format numbers for display (e.g., add commas for thousands)
+            getDisplayNumber(number) {
+                const stringNumber = number.toString();
+                const integerDigits = parseFloat(stringNumber.split('.')[0]);
+                const decimalDigits = stringNumber.split('.')[1];
+                let integerDisplay;
+                if (isNaN(integerDigits)) {
+                    integerDisplay = '';
+                } else {
+                    integerDisplay = integerDigits.toLocaleString('en', { maximumFractionDigits: 0 });
+                }
+                if (decimalDigits != null) {
+                    return `${integerDisplay}.${decimalDigits}`;
+                } else {
+                    return integerDisplay;
+                }
+            }
+
+            // Update the display of the calculator
+            updateDisplay() {
+                if (this.currentOperand.toString() === 'Error') {
+                    this.currentOperandTextElement.innerText = 'Error';
+                    this.previousOperandTextElement.innerText = '';
+                    return;
+                }
+
+                this.currentOperandTextElement.innerText = this.getDisplayNumber(this.currentOperand);
+                if (this.operation != null) {
+                    this.previousOperandTextElement.innerText = `${this.getDisplayNumber(this.previousOperand)} ${this.operation}`;
+                } else {
+                    this.previousOperandTextElement.innerText = '';
+                }
+            }
+        }
+
+        // Get all necessary elements from the DOM
+        const numberButtons = document.querySelectorAll('[data-number]');
+        const operationButtons = document.querySelectorAll('[data-operation]');
+        const equalsButton = document.querySelector('[data-equals]');
+        const deleteButton = document.querySelector('[data-delete]');
+        const clearButton = document.querySelector('[data-clear]');
+        const previousOperandTextElement = document.querySelector('[data-previous-operand]');
+        const currentOperandTextElement = document.querySelector('[data-current-operand]');
+
+        // Create a new Calculator instance
+        const calculator = new Calculator(previousOperandTextElement, currentOperandTextElement);
+
+        // Add event listeners to number buttons
+        numberButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                calculator.appendNumber(button.innerText);
+            });
+        });
+
+        // Add event listeners to operation buttons
+        operationButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                calculator.chooseOperation(button.innerText);
+            });
+        });
+
+        // Add event listener to the equals button
+        equalsButton.addEventListener('click', button => {
+            calculator.compute();
+        });
+
+        // Add event listener to the clear button
+        clearButton.addEventListener('click', button => {
+            calculator.clear();
+        });
+
+        // Add event listener to the delete button
+        deleteButton.addEventListener('click', button => {
+            calculator.delete();
+        });
+    </script>
+</body>
+</html>
